@@ -736,14 +736,16 @@ function shatterShrine(s){if(LOG)LST().shrines++;RUBS.push({x:s.x,y:s.y});
  for(let i=0;i<7;i++){const k=pool[(Math.random()*pool.length)|0];C.push({x:s.x+R(-34,34),y:s.y+R(-34,34),k,t:corpseT()})}
  raiseRat('peasant',s.x-18,s.y+10);raiseRat('scout',s.x+18,s.y+10);
  if(wave>=3)raiseRat(wave>=5?'knight':'shaman',s.x,s.y-16)}
-function hpush(u,r){for(const h of HS){if(u.x<h.x0-r||u.x>h.x1+r||u.y<h.y0-r||u.y>h.y1+r)continue;const cx=Math.max(h.x0,Math.min(h.x1,u.x)),cy=Math.max(h.y0,Math.min(h.y1,u.y)),dx=u.x-cx,dy=u.y-cy,d=Math.hypot(dx,dy);
+function hpush(u,r,L){for(const h of (L||HS)){if(u.x<h.x0-r||u.x>h.x1+r||u.y<h.y0-r||u.y>h.y1+r)continue;const cx=Math.max(h.x0,Math.min(h.x1,u.x)),cy=Math.max(h.y0,Math.min(h.y1,u.y)),dx=u.x-cx,dy=u.y-cy,d=Math.hypot(dx,dy);
   if(d<r){if(d>.001){u.x=cx+dx/d*r;u.y=cy+dy/d*r}else{const l=u.x-h.x0,rr=h.x1-u.x,t=u.y-h.y0,bb=h.y1-u.y,m=Math.min(l,rr,t,bb);if(m==l)u.x=h.x0-r;else if(m==rr)u.x=h.x1+r;else if(m==t)u.y=h.y0-r;else u.y=h.y1+r}}}}
 function outHouse(x,y,m){for(const h of HS){if(x>h.x0-m&&x<h.x1+m&&y>h.y0-m&&y<h.y1+m){const d=[x-(h.x0-m),h.x1+m-x,y-(h.y0-m),h.y1+m-y],i=d.indexOf(Math.min(...d));if(i==0)x=h.x0-m;else if(i==1)x=h.x1+m;else if(i==2)y=h.y0-m;else y=h.y1+m}}return{x,y}}
 function seg(x1,y1,x2,y2,h){let t0=0,t1=1;const d=[x2-x1,y2-y1],q=[x1,y1],lo=[h.x0,h.y0],hi=[h.x1,h.y1];
  for(let i=0;i<2;i++){if(Math.abs(d[i])<1e-9){if(q[i]<lo[i]||q[i]>hi[i])return false}else{let a=(lo[i]-q[i])/d[i],b=(hi[i]-q[i])/d[i];if(a>b){const t=a;a=b;b=t}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return false}}return true}
-function steer(u,tx,ty,r){const pad=r+10;let hb=null,hd=1e9,hj=-1;
+// obstacles units path around: crypts, plus cursed altars and their rubble (v237)
+function steerObs(){if(!shrines.length&&!RUBS.length)return HS;const L=HS.slice();for(const q of shrines)L.push({x0:q.x-ALT_RX,x1:q.x+ALT_RX,y0:q.y+ALT_CY-ALT_RY,y1:q.y+ALT_CY+ALT_RY});for(const q of RUBS)L.push({x0:q.x-ALT_RX,x1:q.x+ALT_RX,y0:q.y+ALT_CY-ALT_RY,y1:q.y+ALT_CY+ALT_RY});return L}
+function steer(u,tx,ty,r){const pad=r+10,HL=steerObs();let hb=null,hd=1e9,hj=-1;
  const sx0=u.x<tx?u.x:tx,sx1=u.x<tx?tx:u.x,sy0=u.y<ty?u.y:ty,sy1=u.y<ty?ty:u.y;
- for(let j=0;j<HS.length;j++){const h=HS[j];if(h.x1+pad<sx0||h.x0-pad>sx1||h.y1+pad<sy0||h.y0-pad>sy1)continue;const e={x0:h.x0-pad,y0:h.y0-pad,x1:h.x1+pad,y1:h.y1+pad};if(!seg(u.x,u.y,tx,ty,e))continue;const d=Math.hypot((e.x0+e.x1)/2-u.x,(e.y0+e.y1)/2-u.y);if(d<hd){hd=d;hb=e;hj=j}}
+ for(let j=0;j<HL.length;j++){const h=HL[j];if(h.x1+pad<sx0||h.x0-pad>sx1||h.y1+pad<sy0||h.y0-pad>sy1)continue;const e={x0:h.x0-pad,y0:h.y0-pad,x1:h.x1+pad,y1:h.y1+pad};if(tx>e.x0&&tx<e.x1&&ty>e.y0&&ty<e.y1)continue;if(!seg(u.x,u.y,tx,ty,e))continue;const d=Math.hypot((e.x0+e.x1)/2-u.x,(e.y0+e.y1)/2-u.y);if(d<hd){hd=d;hb=e;hj=j}}
  if(!hb){u.vj=-1;return{x:tx,y:ty}}
  const K4=[[hb.x0-8,hb.y0-8],[hb.x1+8,hb.y0-8],[hb.x0-8,hb.y1+8],[hb.x1+8,hb.y1+8]];
  if(u.vj!==hj){u.vj=hj;const sh={x0:hb.x0+2,y0:hb.y0+2,x1:hb.x1-2,y1:hb.y1-2};let bi=-1,bd=1e9,fi=0,fd=1e9;
@@ -1329,7 +1331,7 @@ function newGame(){lastT=null;logNew();logHT=0;Object.assign(up,UP0);clearPh=daw
 // bone dust comes from progress: every wave reached pays more than the last, kills add a little (capped per wave), Colossals pay a bounty
 function runDust(){const w=wave,kd=runKD+Math.min((kills-killsAt)*PRM.dustKill,PRM.dustKcap);return Math.floor((PRM.dustWave*w+PRM.dustWave2*w*(w+1)/2+kd+dreadN*PRM.dustBoss)*DF().dust*(1+.12*ML('lux'))*(up.greed||1))}
 // ---------- run log: what happened each wave, what killed your rats and which cards you took; export from the game-over screen or the menu ----------
-const LOGV='v236';   // keep in step with VER (VER is defined further down)let LOG=null,LASTSRC='?',RSRC='other',logHT=0;   // RSRC: which of your rat types is dealing the damage right now
+const LOGV='v240';let LOG=null,LASTSRC='?',RSRC='other',logHT=0;   // RSRC: which of your rat types is dealing the damage right now
 const ST0=()=>({dmg:{},kills:{},bigRaise:0,raised:0,bosses:0,shrines:0,heroDied:null,heroLvl:0,heroName:''});
 // --- log trust (v234): debug use, changed game data, a seal against hand edits ---
 const LSALT='gnaw-the-bones-7c3e';
@@ -2860,7 +2862,7 @@ function step(dt){if(WHL.open&&S=='play')dt*=.25;
   u.mv=mv;u.idT=mv?0:(u.idT||0)+dt;
   if(mv){
    const ox=u.x,oy=u.y;
-   if(HS.length){const wp=steer(u,tx,ty,b.r);tx=wp.x;ty=wp.y}
+   if(HS.length||shrines.length||RUBS.length){const wp=steer(u,tx,ty,b.r);tx=wp.x;ty=wp.y}
    let a=Math.atan2(ty-u.y,tx-u.x);
    for(const h of HS){
     const pad=b.r+12;
@@ -2902,7 +2904,7 @@ function step(dt){if(WHL.open&&S=='play')dt*=.25;
    for(let j=HEAD[X+Y*GW];j>=0;j=NXT[j]){if(j==i)continue;const c=L[j],rc=T[c.k].r;if(rc>16&&j<i)continue;sep(a,c,ra+rc)}}
  GL=L;
  for(const u of L){
-  for(const s of shrines.length?(RUBS.length?shrines.concat(RUBS):shrines):RUBS){const cy=s.y+ALT_CY,dx=u.x-s.x,dy=u.y-cy,ur=T[u.k].r*.6,hx=ALT_RX+ur,hy=ALT_RY+ur,px=hx-Math.abs(dx),py=hy-Math.abs(dy);if(px>0&&py>0){if(px<py)u.x=s.x+(dx<0?-hx:hx);else u.y=cy+(dy<0?-hy:hy)}}
+  if(shrines.length||RUBS.length)hpush(u,T[u.k].r,steerObs().slice(HS.length));   // altars push exactly like crypts do
   u.x=Math.max(8,Math.min(WW-8,u.x));u.y=Math.max(8,Math.min(WH-8,u.y));if(WALLS.length)wallPush(u);hpush(u,T[u.k].r)}
  {const wg=gridU===U;U=L;if(wg)gridU=U}for(const c of C){if(c.dy)c.ag+=dt;c.t-=(up.ehe&&!c.burn&&C.length<1500)?0:dt*(c.burn?BURN_RATE:1);if(c.burn&&Math.random()<dt*7)FX.push({p:1,x:c.x+R(-7,7),y:c.y,vx:R(-14,14),vy:R(-60,-28),t:.55,m:.55,c:Math.random()<.5?'#ff9030':'#ffd060'})}C=C.filter(c=>c.t>0);if(DYG.length){let j=0;for(const o of DYG){o.ag+=dt;if(o.ag<o.dd+.35)DYG[j++]=o}DYG.length=j}{let j=0;for(const o of RCORP){o.ag+=dt;if(o.ag<o.life||nearAlt(o))RCORP[j++]=o;else ratBake(o)}RCORP.length=j}
  let foes=0;for(const u of L)if(u.t)foes++;const allies=L.length-foes;FOn=foes;ALn=allies;if(allies>peakN)peakN=allies;
@@ -4026,11 +4028,24 @@ const PLAYTEST=true
 const RLV={el:null,
  esc:t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),
  close(){if(RLV.el){RLV.el.remove();RLV.el=null}},
+ // a copy of the report as it looks on screen: chart turned into a picture, buttons left out
+ snap(){const d=RLV.el,c=d.cloneNode(true);c.querySelectorAll('[data-noexp]').forEach(e=>e.remove());const src=d.querySelector('#rlv_c'),dst=c.querySelector('#rlv_c');
+  if(src&&dst){const im=document.createElement('img');im.src=src.toDataURL('image/png');im.setAttribute('style',dst.getAttribute('style'));dst.replaceWith(im)}
+  c.style.cssText='background:#0a120e;color:#d8e6dc;font:13px/1.45 Georgia,serif;padding:18px 24px;width:1100px;box-sizing:border-box';return c},
+ base(){return (RLV.name||'run-log').replace(/\.json$/i,'').replace(/[^\w-]+/g,'_')+'-report'},
+ exportHtml(){const c=RLV.snap();dlBlob('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ratacombs run report</title></head><body style="margin:0;background:#0a120e">'+c.outerHTML+'</body></html>','text/html',RLV.base()+'.html');toast('Report saved as a web page',2.5)},
+ exportImg(){const c=RLV.snap();const host=document.createElement('div');host.style.cssText='position:fixed;left:-20000px;top:0';host.appendChild(c);document.body.appendChild(host);
+  const w=1100,h=Math.ceil(c.scrollHeight)+4;host.remove();
+  const xml=new XMLSerializer().serializeToString(c);const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">'+xml+'</div></foreignObject></svg>';
+  const im=new Image();im.onload=()=>{const cv2=document.createElement('canvas');cv2.width=w*2;cv2.height=h*2;const x=cv2.getContext('2d');x.scale(2,2);x.fillStyle='#0a120e';x.fillRect(0,0,w,h);try{x.drawImage(im,0,0);
+   cv2.toBlob(b=>{if(!b){RLV.exportHtml();return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=RLV.base()+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Report saved as an image',2.5)},'image/png')}
+   catch(e){toast('This browser blocked the image. Saved as a web page instead.',3.5);RLV.exportHtml()}};
+  im.onerror=()=>{toast('Could not draw the image. Saved as a web page instead.',3.5);RLV.exportHtml()};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)},
  open(L,name){RLV.close();if(!L){toast('No run log yet',2);return}const e=RLV.esc,d=document.createElement('div');RLV.el=d;
   d.style.cssText='position:fixed;inset:20px;z-index:200;background:#0a120e;color:#d8e6dc;font:13px/1.45 Georgia,serif;border:1px solid #2f7a62;border-radius:6px;overflow:auto;padding:18px 24px';
   const ok='#58f0c0',bad='#ff7a6a',warn='#ffd860',badge=(t,c)=>'<span style="display:inline-block;margin:2px 6px 2px 0;padding:3px 9px;border:1px solid '+c+';border-radius:12px;color:'+c+'">'+t+'</span>';
   const sealed=L.sig?(L.sig===logSealOf(L)?1:0):-1,fpHere=FP0||gameFP();
-  let h='<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;color:'+ok+'">Run log &middot; '+e(name)+'</h2><button id="rlv_x" style="font:14px Georgia;padding:4px 14px;background:#173026;color:#ece3cc;border:1px solid #2f5a46;cursor:pointer">Close</button></div>';
+  let h='<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;color:'+ok+'">Run log &middot; '+e(name)+'</h2><div data-noexp="1"><button id="rlv_png" style="font:14px Georgia;padding:4px 14px;margin-right:8px;background:#173026;color:#ece3cc;border:1px solid #2f5a46;cursor:pointer">Save as image</button><button id="rlv_htm" style="font:14px Georgia;padding:4px 14px;margin-right:8px;background:#173026;color:#ece3cc;border:1px solid #2f5a46;cursor:pointer">Save as web page</button><button id="rlv_x" style="font:14px Georgia;padding:4px 14px;background:#173026;color:#ece3cc;border:1px solid #2f5a46;cursor:pointer">Close</button></div></div>';
   h+='<div style="margin:10px 0 4px">'
    +badge(sealed==1?'Seal OK: not edited by hand':sealed==0?'SEAL BROKEN: the file was edited':'No seal (log from before v234)',sealed==1?ok:sealed==0?bad:warn)
    +(L.tampered?badge('Saved log was changed in the browser',bad):'')
@@ -4042,7 +4057,7 @@ const RLV={el:null,
   const E2=L.end||{},st=L.st||{},HN=k=>{try{return hdef(k).n}catch(x){return k}},RN=k=>{try{return INFO[k]?(INFO[k].ratN||INFO[k].foeN||k):k}catch(x){return k}},FNm=k=>{try{return INFO[k]?(INFO[k].foeN||INFO[k].ratN||k):k}catch(x){return k}};
   h+='<p style="margin:8px 0;font-size:15px">'+e(HN(L.hero))+(st.heroName?' ('+e(st.heroName)+')':'')+' &middot; difficulty '+e(L.diff)+' &middot; '+e((L.date||'').slice(0,16).replace('T',' '))
    +'<br><b style="color:'+(E2.won?ok:warn)+'">'+(L.end?(E2.won?'WON':'Fell')+' on wave '+e(E2.wave):'Run not finished')+'</b>'+(L.end?' &middot; '+fmtT(E2.time||0)+' &middot; '+e(E2.kills)+' kills &middot; peak horde '+e(E2.peak):'')
-   +(st.heroDied!=null?' &middot; hero fell on wave '+e(st.heroDied):'')+' &middot; hero level '+e(st.heroLvl||'?')+'</p>';
+   +(st.heroDied!=null?' &middot; hero fell at '+fmtT(st.heroDied):'')+' &middot; hero level '+e(st.heroLvl||'?')+'</p>';
   const tab=(head,rows)=>'<table style="border-collapse:collapse;margin:4px 0 14px;font-size:12.5px">'+'<tr>'+head.map(x=>'<th style="text-align:left;padding:3px 10px;border-bottom:1px solid #2f5a46;color:'+ok+'">'+x+'</th>').join('')+'</tr>'
    +rows.map((r,i)=>'<tr style="background:'+(i%2?'rgba(255,255,255,.03)':'none')+'">'+r.map(x=>'<td style="padding:2px 10px;vertical-align:top">'+x+'</td>').join('')+'</tr>').join('')+'</table>';
   const top=o=>{const a=Object.entries(o||{}).sort((x,y)=>y[1]-x[1]);return a.length?e(FNm(a[0][0]))+' ('+a[0][1]+')':'-'};
@@ -4056,7 +4071,7 @@ const RLV={el:null,
    +'<div><h3 style="color:'+ok+';margin:6px 0 2px">What killed your rats</h3>'+tab(['Cause','Rats','Share'],pct(deaths,FNm))+'</div></div>';
   h+='<p>Raised '+e(st.raised||0)+' rats in total &middot; biggest single raise '+e(st.bigRaise||0)+' &middot; bosses slain '+e(st.bosses||0)+' &middot; altars destroyed '+e(st.shrines||0)+'</p>';
   h+='<h3 style="color:'+ok+';margin:12px 0 2px">Cards picked</h3>'+tab(['Wave','Took','Also offered'],(L.picks||[]).map(q=>[q.w,'<b>'+e(q.took)+'</b>',e((q.offered||[]).filter(x=>x!==q.took).join(', '))]));
-  d.innerHTML=h;document.body.appendChild(d);d.querySelector('#rlv_x').onclick=RLV.close;
+  d.innerHTML=h;document.body.appendChild(d);d.querySelector('#rlv_x').onclick=RLV.close;RLV.name=name;d.querySelector('#rlv_png').onclick=()=>RLV.exportImg();d.querySelector('#rlv_htm').onclick=()=>RLV.exportHtml();
   d.addEventListener('keydown',ev=>ev.stopPropagation());
   const c=d.querySelector('#rlv_c'),x=c.getContext('2d'),P=L.horde||[];if(P.length>1){const mx=Math.max(10,...P.map(q=>Math.max(q[2],q[3]))),T1=P[P.length-1][0]||1;
    x.strokeStyle='#2f5a46';x.lineWidth=1;let lw=-1;for(const q of P)if(q[1]!==lw){lw=q[1];const X=q[0]/T1*890+5;x.beginPath();x.moveTo(X,0);x.lineTo(X,150);x.stroke();x.fillStyle='#6a7a70';x.font='10px monospace';x.fillText('w'+q[1],X+2,10)}
@@ -4174,7 +4189,7 @@ function drawShellWarn(){if(S!='play'||menuOpen)return;let any=false;for(const p
   g.strokeStyle='#2a0c04';g.lineWidth=2;g.stroke();g.restore()}
  g.globalAlpha=1}
 // Fixed 60 Hz simulation: a slow frame catches up with extra steps (max 4) instead of the whole game running in slow motion.
-const SIM=1/60,VER='v236',PERF={fps:60,sim:0,draw:0,steps:1,fr:0,ft:0};let simAcc=0;
+const SIM=1/60,VER='v240',PERF={fps:60,sim:0,draw:0,steps:1,fr:0,ft:0};let simAcc=0;
 function drawPerf(){if(S!='play'&&S!='up')return;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;
  const f=Math.round(PERF.fps),l1='FPS '+f+'   sim '+PERF.sim.toFixed(1)+' ms'+(PERF.steps>1?' x'+PERF.steps:'')+'   draw '+PERF.draw.toFixed(1)+' ms',
   l2=(ALn+FOn)+' units ('+ALn+' / '+FOn+')   FX '+FX.length+'   LOD '+LOD+'   '+glStat();
